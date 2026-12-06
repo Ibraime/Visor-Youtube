@@ -24,7 +24,7 @@ const OWNER_DATA_UID = '6JQnlvXyGDcpJvnGg1eo32vpP7w1';
 
 // App Check: clave de sitio de reCAPTCHA Enterprise (publica). Con App Check en modo "aplicar",
 // Firestore y Auth solo aceptan peticiones que vienen de esta pagina, no de scripts sueltos.
-const APP_CHECK_SITE_KEY = '';
+const APP_CHECK_SITE_KEY = '6LcLBUEuAAAAAHQRZd39eXI3dASeJz7z4XQ0_6vl';
 let dataUserId = null;          // Usuario cuya lista se esta mostrando
 let unsubscribeFavorites = null; // Para dejar de escuchar la lista anterior al cambiar de sesion
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
