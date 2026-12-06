@@ -1,5 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app-check.js";
 import { getFirestore, doc, setDoc, deleteDoc, collection, query, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import Sortable from "https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/modular/sortable.esm.js";
 
@@ -20,6 +21,10 @@ let auth = null;
 // No son secretos: quien protege los datos son las reglas de Firestore (firestore.rules), no este fichero.
 const OWNER_GOOGLE_UID = '4E3w2fVHvQRkwitks4kb93BBn7O2';
 const OWNER_DATA_UID = '6JQnlvXyGDcpJvnGg1eo32vpP7w1';
+
+// App Check: clave de sitio de reCAPTCHA Enterprise (publica). Con App Check en modo "aplicar",
+// Firestore y Auth solo aceptan peticiones que vienen de esta pagina, no de scripts sueltos.
+const APP_CHECK_SITE_KEY = '';
 let dataUserId = null;          // Usuario cuya lista se esta mostrando
 let unsubscribeFavorites = null; // Para dejar de escuchar la lista anterior al cambiar de sesion
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
@@ -152,6 +157,17 @@ function onPlayerStateChange(event) {
 async function initializeFirebase() {
     try {
         const app = initializeApp(firebaseConfig);
+        if (APP_CHECK_SITE_KEY) {
+            // En localhost reCAPTCHA no vale: Firebase imprime en la consola un token de depuracion
+            // que hay que registrar en la consola de App Check (Administrar tokens de depuracion)
+            if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+                self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+            }
+            initializeAppCheck(app, {
+                provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+                isTokenAutoRefreshEnabled: true
+            });
+        }
         db = getFirestore(app);
         auth = getAuth(app);
         
