@@ -7,7 +7,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function ownerGoogleUid() { return 'PON_AQUI_TU_UID_DE_GOOGLE'; }
+    function ownerGoogleUid() { return '4E3w2fVHvQRkwitks4kb93BBn7O2'; }
     function ownerDataUid() { return '6JQnlvXyGDcpJvnGg1eo32vpP7w1'; }
 
     // Puede usar la lista de userId: su dueno, o el propietario para su lista antigua

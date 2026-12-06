@@ -18,7 +18,7 @@ let db = null;
 let auth = null;
 // Propietario: UID de su cuenta de Google y UID donde ya estaban guardados sus videos.
 // No son secretos: quien protege los datos son las reglas de Firestore (firestore.rules), no este fichero.
-const OWNER_GOOGLE_UID = '';
+const OWNER_GOOGLE_UID = '4E3w2fVHvQRkwitks4kb93BBn7O2';
 const OWNER_DATA_UID = '6JQnlvXyGDcpJvnGg1eo32vpP7w1';
 let dataUserId = null;          // Usuario cuya lista se esta mostrando
 let unsubscribeFavorites = null; // Para dejar de escuchar la lista anterior al cambiar de sesion
