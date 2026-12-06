@@ -33,7 +33,7 @@
                 </button>
 
                 <!-- Importar una lista de videos (JSON o texto con enlaces); solo con sesion de Google -->
-                <button id="import-btn" type="button" hidden
+                <button id="import-btn" type="button" style="display:none"
                         class="bg-blue-600 text-white p-2 rounded-lg shadow-md hover:bg-blue-700 transition duration-150 disabled:opacity-50 flex items-center gap-2">
                     <i class="fas fa-file-import"></i> Importar
                 </button>
@@ -52,6 +52,13 @@
 
             </div>
         </header>
+
+        <!-- Modo demostracion: visible para todos menos el propietario (lo controla setEditingEnabled) -->
+        <div id="demo-banner" class="mb-4 p-3 rounded-lg bg-purple-900/40 border border-purple-500/40 text-purple-100 text-sm">
+            <i class="fas fa-circle-info mr-1"></i>
+            Demo de solo lectura: puedes buscar, filtrar y reproducir los vídeos de ejemplo.
+            Añadir, editar e importar vídeos está reservado a la cuenta del propietario.
+        </div>
 
         <div id="message-box" class="mt-4 p-3 bg-yellow-100 text-yellow-800 rounded-lg hidden"></div>
         
@@ -185,6 +192,6 @@
         </div>
     </div>
 
-    <script type="module" src="script.js?v=6"></script>
+    <script type="module" src="script.js?v=7"></script>
 </body>
 </html>

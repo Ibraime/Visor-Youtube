@@ -1,8 +1,10 @@
 rules_version = '2';
 
 // Reglas del visor de YouTube. Se publican en la consola de Firebase: Firestore Database > Reglas.
-// - Cada usuario (anonimo o con Google) solo lee y escribe su propia lista.
-// - La lista antigua del propietario (OWNER_DATA_UID) solo la usa su cuenta de Google (OWNER_GOOGLE_UID).
+// - Modo demostracion: solo la cuenta de Google del propietario (OWNER_GOOGLE_UID) lee y escribe.
+//   Los visitantes ven una lista de ejemplo que esta en el propio script.js, sin tocar Firestore,
+//   asi que nadie mas puede crear documentos (ni generar gasto con escrituras masivas).
+// - La lista del propietario esta guardada con su UID antiguo (OWNER_DATA_UID).
 // - Todo lo demas queda denegado.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -10,11 +12,11 @@ service cloud.firestore {
     function ownerGoogleUid() { return '4E3w2fVHvQRkwitks4kb93BBn7O2'; }
     function ownerDataUid() { return '6JQnlvXyGDcpJvnGg1eo32vpP7w1'; }
 
-    // Puede usar la lista de userId: su dueno, o el propietario para su lista antigua
+    // Solo el propietario, y solo sobre su lista (la antigua o la de su UID de Google)
     function canUse(userId) {
       return request.auth != null
-        && (request.auth.uid == userId
-            || (request.auth.uid == ownerGoogleUid() && userId == ownerDataUid()));
+        && request.auth.uid == ownerGoogleUid()
+        && (userId == ownerDataUid() || userId == ownerGoogleUid());
     }
 
     // Valida el documento tal como quedaria guardado (tambien en las escrituras con merge)

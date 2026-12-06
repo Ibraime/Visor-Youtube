@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app-check.js";
 import { getFirestore, doc, setDoc, deleteDoc, collection, query, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import Sortable from "https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/modular/sortable.esm.js";
@@ -25,7 +25,8 @@ const OWNER_DATA_UID = '6JQnlvXyGDcpJvnGg1eo32vpP7w1';
 // App Check: clave de sitio de reCAPTCHA Enterprise (publica). Con App Check en modo "aplicar",
 // Firestore y Auth solo aceptan peticiones que vienen de esta pagina, no de scripts sueltos.
 const APP_CHECK_SITE_KEY = '6LcLBUEuAAAAAHQRZd39eXI3dASeJz7z4XQ0_6vl';
-let dataUserId = null;          // Usuario cuya lista se esta mostrando
+let dataUserId = null;          // Lista de Firestore que se muestra; null en modo demo (visitantes)
+let isOwnerSession = false;     // true solo con la cuenta de Google del propietario
 let unsubscribeFavorites = null; // Para dejar de escuchar la lista anterior al cambiar de sesion
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
@@ -122,7 +123,10 @@ function initializeSortable() {
     // Si ya existe una instancia previa, la destruimos para evitar duplicados
     if (favoritesGrid.sortableInstance) {
         favoritesGrid.sortableInstance.destroy();
+        favoritesGrid.sortableInstance = null;
     }
+    // Reordenar guarda en Firestore: solo para el propietario
+    if (!isOwnerSession) return;
 
     favoritesGrid.sortableInstance = new Sortable(favoritesGrid, {
         animation: 150,
@@ -172,21 +176,20 @@ async function initializeFirebase() {
         auth = getAuth(app);
         
         onAuthStateChanged(auth, (user) => {
-            if (!user) {
-                // Sin sesion: los visitantes usan una cuenta anonima con su propia lista
-                signInAnonymously(auth).catch((e) => showMessage(`Error de autenticacion: ${e.message}`, true));
+            updateLoginButton(user);
+            isOwnerSession = Boolean(user && !user.isAnonymous && user.uid === OWNER_GOOGLE_UID);
+            setEditingEnabled(isOwnerSession);
+            if (!isOwnerSession) {
+                // Visitantes y otras cuentas: lista de ejemplo en memoria, sin leer ni escribir en Firestore
+                // (las reglas solo permiten al propietario, asi nadie puede generar gasto con escrituras)
+                showDemoList();
+                if (user && !user.isAnonymous) {
+                    showMessage('Esta cuenta no es la del propietario: la página sigue en modo demostración.');
+                }
                 return;
             }
-            const isOwner = !user.isAnonymous && OWNER_GOOGLE_UID && user.uid === OWNER_GOOGLE_UID;
-            dataUserId = isOwner ? OWNER_DATA_UID : user.uid;
-            updateLoginButton(user);
-            if (addVideoBtn) addVideoBtn.disabled = false;
-            if (addVideoBtnBottom) addVideoBtnBottom.disabled = false;
-            if (!user.isAnonymous) {
-                // El UID se muestra para poder configurarlo como propietario en el codigo y en las reglas
-                showMessage(isOwner ? 'Sesion iniciada: tu lista.' : `Sesion iniciada. Tu UID: ${user.uid}`);
-                console.log('UID de Google:', user.uid);
-            }
+            dataUserId = OWNER_DATA_UID;
+            showMessage('Sesion iniciada: tu lista.');
             loadFavorites(dataUserId);
         });
     } catch (error) {
@@ -195,19 +198,26 @@ async function initializeFirebase() {
     }
 }
 
-async function populateDefaultVideos(currentUserId) {
-    const favoritesCollectionPath = `artifacts/${appId}/users/${currentUserId}/favorites`;
-    
-    for (const video of DEFAULT_VIDEOS) {
-        try {
-            await setDoc(doc(db, favoritesCollectionPath, video.videoId), {
-                ...video,
-                savedAt: serverTimestamp()
-            });
-        } catch (e) {
-            console.error(`Error al guardar video por defecto ${video.videoId}:`, e);
-        }
+function showDemoList() {
+    // Muestra la lista de ejemplo sin tocar Firestore (modo demostracion). Sin parametros.
+    if (unsubscribeFavorites) { unsubscribeFavorites(); unsubscribeFavorites = null; }
+    dataUserId = null;
+    videoList = DEFAULT_VIDEOS.map(v => ({ ...v }));
+    updateTagSuggestions(videoList);
+    updateTagFilterSelect(videoList);
+    renderVideos();
+}
+
+function setEditingEnabled(enabled) {
+    // Muestra u oculta lo que solo puede usar el propietario. enabled: true si la sesion es del propietario
+    for (const id of ['add-video-btn', 'add-video-btn-bottom', 'import-btn']) {
+        const b = document.getElementById(id);
+        if (!b) continue;
+        b.style.display = enabled ? '' : 'none';
+        b.disabled = !enabled;
     }
+    const banner = document.getElementById('demo-banner');
+    if (banner) banner.style.display = enabled ? 'none' : '';
 }
 
 function updateLoginButton(user) {
@@ -219,8 +229,6 @@ function updateLoginButton(user) {
     // Con sesion: boton sencillo "Cerrar sesion" sin el logo (clase gsi-btn--out)
     text.textContent = loggedIn ? 'Cerrar sesión' : 'Iniciar sesión con Google';
     btn.classList.toggle('gsi-btn--out', Boolean(loggedIn));
-    const importBtn = document.getElementById('import-btn');
-    if (importBtn) importBtn.hidden = !loggedIn;
 }
 
 function parseImportFile(text) {
@@ -246,8 +254,8 @@ function parseImportFile(text) {
 
 async function importVideos(file) {
     // Anade a la lista actual los videos del fichero que aun no esten. file: File elegido por el usuario
-    if (!dataUserId || !auth.currentUser || auth.currentUser.isAnonymous) {
-        return showMessage('Inicia sesión con Google para importar', true);
+    if (!isOwnerSession || !dataUserId) {
+        return showMessage('Solo el propietario puede importar vídeos', true);
     }
     const items = parseImportFile(await file.text());
     if (items.length === 0) return showMessage('El fichero no tiene enlaces de YouTube válidos', true);
@@ -308,11 +316,8 @@ function loadFavorites(currentUserId) {
         videoList = []; 
         
         if (snapshot.empty) {
-            if (currentUserId) {
-                populateDefaultVideos(currentUserId);
-            }
-            favoritesGrid.innerHTML = '<p class="text-gray-400 col-span-full">Cargando videos de demostración...</p>';
-            
+            favoritesGrid.innerHTML = '<p class="text-gray-400 col-span-full">Todavía no hay vídeos. Añade el primero.</p>';
+
             updateTagSuggestions(videoList);
             updateTagFilterSelect(videoList); 
             return;
@@ -385,7 +390,7 @@ function el(tag, className, text) {
 
 function createVideoCard(data) {
     // Construye la tarjeta de un video sin innerHTML. data: documento del video (videoId, description, tag, order)
-    const card = el('div', 'relative bg-gray-50 rounded-lg shadow-md overflow-hidden transform transition duration-200 ease-in-out group cursor-grab');
+    const card = el('div', 'relative bg-gray-50 rounded-lg shadow-md overflow-hidden transform transition duration-200 ease-in-out group' + (isOwnerSession ? ' cursor-grab' : ''));
     card.dataset.id = data.videoId;
     card.dataset.order = data.order !== undefined ? data.order : 999;
 
@@ -412,7 +417,8 @@ function createVideoCard(data) {
     delBtn.addEventListener('click', (e) => { e.stopPropagation(); openDeleteConfirmModal(data.videoId, data.description); });
     actions.append(editBtn, delBtn);
 
-    card.append(thumb, body, actions);
+    card.append(thumb, body);
+    if (isOwnerSession) card.appendChild(actions);
     return card;
 }
 
