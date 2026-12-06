@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@500&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
 
 /* ================================================= */
@@ -258,4 +259,44 @@ input[type="text"]:focus {
     box-shadow: 0 0 8px rgba(0, 188, 212, 0.6); /* Resplandor suave */
     font-weight: bold;
     transition: all 0.2s ease;
+}
+
+/* ================================================= */
+/* BOTON DE GOOGLE (pautas de marca de Google)       */
+/* ================================================= */
+
+.gsi-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 12px;
+    background-color: #ffffff !important;
+    color: #1f1f1f !important;
+    border: 1px solid #747775;
+    border-radius: 20px;
+    font-family: 'Roboto', arial, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.25px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.218s, box-shadow 0.218s;
+}
+.gsi-btn:hover {
+    background-color: #f8f9fa !important;
+    box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.30), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+}
+.gsi-btn:focus-visible {
+    outline: 2px solid #4285f4;
+    outline-offset: 2px;
+}
+.gsi-logo {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+/* Con sesion iniciada: sin logo, mismo boton blanco */
+.gsi-btn--out .gsi-logo {
+    display: none;
 }

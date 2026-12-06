@@ -197,8 +197,12 @@ async function populateDefaultVideos(currentUserId) {
 function updateLoginButton(user) {
     // Cambia el boton entre "Entrar con Google" y "Salir" segun el tipo de sesion. user: usuario de Firebase Auth
     const btn = document.getElementById('login-btn');
-    if (!btn) return;
-    btn.textContent = user && !user.isAnonymous ? 'Salir' : 'Entrar con Google';
+    const text = document.getElementById('login-text');
+    if (!btn || !text) return;
+    const loggedIn = user && !user.isAnonymous;
+    // Con sesion: boton sencillo "Cerrar sesion" sin el logo (clase gsi-btn--out)
+    text.textContent = loggedIn ? 'Cerrar sesión' : 'Iniciar sesión con Google';
+    btn.classList.toggle('gsi-btn--out', Boolean(loggedIn));
 }
 
 async function toggleLogin() {
