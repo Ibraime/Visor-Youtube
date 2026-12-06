@@ -35,15 +35,15 @@ const DEFAULT_VIDEOS = [
     { videoId: 'rOQTEQkM96A', videoUrl: 'https://www.youtube.com/watch?v=rOQTEQkM96A', description: 'Tutorial: CSS Flexbox en 10 minutos', tag: 'Frontend', order: 0 },
     { videoId: 'Kp4Mvapo5kc', videoUrl: 'https://www.youtube.com/watch?v=Kp4Mvapo5kc', description: 'Curso COMPLETO de PYTHON desde CERO', tag: 'Backend', order: 1 },
     { videoId: 'sGfxAL-tWfE', videoUrl: 'https://www.youtube.com/watch?v=sGfxAL-tWfE', description: 'Conferencia: ¿Qué es la Inteligencia Artificial?', tag: 'Conferencia', order: 2 },
-    { videoId: 'MLEfglaTmd0', videoUrl: 'https://www.youtube.com/watch?v=MLEfglaTmd0', description: 'Avril Lavigne - Girlfriend', tag: 'Música', order: 3 },
-    { videoId: 'IdytCyWLKfM', videoUrl: 'https://www.youtube.com/watch?v=IdytCyWLKfM', description: 'Shape Of You (versión en español) - Kevin & Karla', tag: 'Covers', order: 4 },
-    { videoId: 'sTLi-JXBfjA', videoUrl: 'https://www.youtube.com/watch?v=sTLi-JXBfjA', description: 'Dusk Till Dawn (versión en español) - Kevin & Karla', tag: 'Covers', order: 5 },
-    { videoId: '8KC0jA8wtmo', videoUrl: 'https://www.youtube.com/watch?v=8KC0jA8wtmo', description: 'Chandelier (versión en español, acústica) - Kevin Vásquez', tag: 'Covers', order: 6 },
-    { videoId: 'uWPbjtsQjGc', videoUrl: 'https://www.youtube.com/watch?v=uWPbjtsQjGc', description: 'Black Clover - Opening 1: Haruka Mirai', tag: 'Anime', order: 7 },
-    { videoId: 'gLLWN_tMjeM', videoUrl: 'https://www.youtube.com/watch?v=gLLWN_tMjeM', description: 'Black Clover - Opening 12: Everlasting Shine', tag: 'Anime', order: 8 },
-    { videoId: '3SDBTVcBUVs', videoUrl: 'https://www.youtube.com/watch?v=3SDBTVcBUVs', description: 'My Hero Academia OST - You Say Run', tag: 'Anime', order: 9 },
-    { videoId: '0m9QUoW5KnY', videoUrl: 'https://www.youtube.com/watch?v=0m9QUoW5KnY', description: 'Best Zelda Rap Ever - Starbomb', tag: 'Videojuegos', order: 10 },
-    { videoId: 'yAioZzuhOQg', videoUrl: 'https://www.youtube.com/watch?v=yAioZzuhOQg', description: 'The Simple Plot Of Metal Gear Solid - Starbomb', tag: 'Videojuegos', order: 11 }
+    { videoId: 'aircAruvnKk', videoUrl: 'https://www.youtube.com/watch?v=aircAruvnKk', description: 'But what is a neural network? - 3Blue1Brown', tag: 'IA', order: 3 },
+    { videoId: 'wjZofJX0v4M', videoUrl: 'https://www.youtube.com/watch?v=wjZofJX0v4M', description: 'Transformers, the tech behind LLMs - 3Blue1Brown', tag: 'IA', order: 4 },
+    { videoId: 'zjkBMFhNj_g', videoUrl: 'https://www.youtube.com/watch?v=zjkBMFhNj_g', description: 'Intro to Large Language Models - Andrej Karpathy', tag: 'IA', order: 5 },
+    { videoId: '_jKylhJtPmI', videoUrl: 'https://www.youtube.com/watch?v=_jKylhJtPmI', description: 'Hacking Websites with SQL Injection - Computerphile', tag: 'Ciberseguridad', order: 6 },
+    { videoId: 'b4b8ktEV4Bg', videoUrl: 'https://www.youtube.com/watch?v=b4b8ktEV4Bg', description: 'Hashing Algorithms and Security - Computerphile', tag: 'Ciberseguridad', order: 7 },
+    { videoId: 'GSIDS_lvRv4', videoUrl: 'https://www.youtube.com/watch?v=GSIDS_lvRv4', description: 'Public Key Cryptography - Computerphile', tag: 'Ciberseguridad', order: 8 },
+    { videoId: 'x7X9w_GIm1s', videoUrl: 'https://www.youtube.com/watch?v=x7X9w_GIm1s', description: 'Python in 100 Seconds - Fireship', tag: 'Programación', order: 9 },
+    { videoId: 'DHjqpvDnNGE', videoUrl: 'https://www.youtube.com/watch?v=DHjqpvDnNGE', description: 'JavaScript in 100 Seconds - Fireship', tag: 'Programación', order: 10 },
+    { videoId: 'Gjnup-PuquQ', videoUrl: 'https://www.youtube.com/watch?v=Gjnup-PuquQ', description: 'Docker in 100 Seconds - Fireship', tag: 'DevOps', order: 11 }
 ];
 
 // Variables DOM
