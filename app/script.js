@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app-check.js";
-import { getFirestore, doc, setDoc, deleteDoc, collection, query, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, setDoc, deleteDoc, collection, query, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import Sortable from "https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/modular/sortable.esm.js";
 
 // CONFIGURACIÓN DE FIREBASE
@@ -219,6 +219,70 @@ function updateLoginButton(user) {
     // Con sesion: boton sencillo "Cerrar sesion" sin el logo (clase gsi-btn--out)
     text.textContent = loggedIn ? 'Cerrar sesión' : 'Iniciar sesión con Google';
     btn.classList.toggle('gsi-btn--out', Boolean(loggedIn));
+    const importBtn = document.getElementById('import-btn');
+    if (importBtn) importBtn.hidden = !loggedIn;
+}
+
+function parseImportFile(text) {
+    // Saca los videos de un fichero de importacion. text: contenido del fichero.
+    // Acepta JSON [{videoId, title}] o cualquier texto con enlaces de YouTube (uno o varios por linea).
+    // Devuelve [{videoId, description}] sin IDs repetidos.
+    let items = [];
+    try {
+        const data = JSON.parse(text);
+        if (Array.isArray(data)) {
+            items = data.map(v => ({ videoId: String(v.videoId || ''), description: String(v.title || v.description || v.videoId || '') }));
+        }
+    } catch {
+        const re = /(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/g;
+        for (const m of text.matchAll(re)) items.push({ videoId: m[1], description: m[1] });
+    }
+    // Mismas restricciones que firestore.rules, para que ninguna escritura del lote sea rechazada
+    const seen = new Set();
+    return items
+        .filter(v => /^[A-Za-z0-9_-]{11}$/.test(v.videoId) && !seen.has(v.videoId) && seen.add(v.videoId))
+        .map(v => ({ videoId: v.videoId, description: v.description.trim().slice(0, 300) || v.videoId }));
+}
+
+async function importVideos(file) {
+    // Anade a la lista actual los videos del fichero que aun no esten. file: File elegido por el usuario
+    if (!dataUserId || !auth.currentUser || auth.currentUser.isAnonymous) {
+        return showMessage('Inicia sesión con Google para importar', true);
+    }
+    const items = parseImportFile(await file.text());
+    if (items.length === 0) return showMessage('El fichero no tiene enlaces de YouTube válidos', true);
+
+    const existing = new Set(videoList.map(v => v.videoId));
+    const missing = items.filter(v => !existing.has(v.videoId));
+    if (missing.length === 0) return showMessage(`Los ${items.length} vídeos ya estaban en tu lista`);
+
+    const tag = (prompt(`${missing.length} vídeos nuevos (${items.length - missing.length} ya estaban). Etiqueta:`, 'Música') || '').trim();
+    if (!tag) return showMessage('Importación cancelada');
+    if (tag.length > 50) return showMessage('La etiqueta no puede pasar de 50 caracteres', true);
+
+    let order = videoList.reduce((max, v) => (v.order > max ? v.order : max), -1) + 1;
+    const path = `artifacts/${appId}/users/${dataUserId}/favorites`;
+    try {
+        // Lotes de 400 escrituras (Firestore admite hasta 500 por lote); cada lote es todo o nada
+        for (let i = 0; i < missing.length; i += 400) {
+            const batch = writeBatch(db);
+            for (const v of missing.slice(i, i + 400)) {
+                batch.set(doc(db, path, v.videoId), {
+                    videoId: v.videoId,
+                    videoUrl: `https://www.youtube.com/watch?v=${v.videoId}`,
+                    tag,
+                    description: v.description,
+                    savedAt: serverTimestamp(),
+                    order: order++
+                });
+            }
+            await batch.commit();
+        }
+        showMessage(`Importados ${missing.length} vídeos con la etiqueta "${tag}"`);
+    } catch (e) {
+        console.error(e);
+        showMessage(`Error al importar: ${e.message}`, true);
+    }
 }
 
 async function toggleLogin() {
@@ -695,6 +759,16 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('confirm-delete-btn').addEventListener('click', deleteVideo);
     const loginBtn = document.getElementById('login-btn');
     if (loginBtn) loginBtn.addEventListener('click', toggleLogin);
+    const importBtn = document.getElementById('import-btn');
+    const importFile = document.getElementById('import-file');
+    if (importBtn && importFile) {
+        importBtn.addEventListener('click', () => importFile.click());
+        importFile.addEventListener('change', () => {
+            const file = importFile.files[0];
+            importFile.value = ''; // Permite volver a elegir el mismo fichero
+            if (file) importVideos(file);
+        });
+    }
     
     if(searchInput) {
         searchInput.addEventListener('keyup', renderVideos);

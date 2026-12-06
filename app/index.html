@@ -6,7 +6,7 @@
     <title>Visor YouTube</title>
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎥</text></svg>">
 </head>
@@ -31,6 +31,13 @@
                         class="bg-green-600 text-white p-2 rounded-lg shadow-md hover:bg-green-700 transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
                     <i class="fas fa-plus"></i> Añadir Video
                 </button>
+
+                <!-- Importar una lista de videos (JSON o texto con enlaces); solo con sesion de Google -->
+                <button id="import-btn" type="button" hidden
+                        class="bg-blue-600 text-white p-2 rounded-lg shadow-md hover:bg-blue-700 transition duration-150 disabled:opacity-50 flex items-center gap-2">
+                    <i class="fas fa-file-import"></i> Importar
+                </button>
+                <input id="import-file" type="file" accept=".json,.txt" hidden>
 
                 <!-- Boton segun las pautas de marca de Google (fondo blanco, logo G de 4 colores) -->
                 <button id="login-btn" type="button" class="gsi-btn">
@@ -178,6 +185,6 @@
         </div>
     </div>
 
-    <script type="module" src="script.js?v=5"></script>
+    <script type="module" src="script.js?v=6"></script>
 </body>
 </html>
