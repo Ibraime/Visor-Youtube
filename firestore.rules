@@ -1,0 +1,37 @@
+rules_version = '2';
+
+// Reglas del visor de YouTube. Se publican en la consola de Firebase: Firestore Database > Reglas.
+// - Cada usuario (anonimo o con Google) solo lee y escribe su propia lista.
+// - La lista antigua del propietario (OWNER_DATA_UID) solo la usa su cuenta de Google (OWNER_GOOGLE_UID).
+// - Todo lo demas queda denegado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ownerGoogleUid() { return 'PON_AQUI_TU_UID_DE_GOOGLE'; }
+    function ownerDataUid() { return '6JQnlvXyGDcpJvnGg1eo32vpP7w1'; }
+
+    // Puede usar la lista de userId: su dueno, o el propietario para su lista antigua
+    function canUse(userId) {
+      return request.auth != null
+        && (request.auth.uid == userId
+            || (request.auth.uid == ownerGoogleUid() && userId == ownerDataUid()));
+    }
+
+    // Valida el documento tal como quedaria guardado (tambien en las escrituras con merge)
+    function validVideo(videoId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['videoId', 'videoUrl', 'tag', 'description', 'savedAt', 'order'])
+        && d.videoId == videoId
+        && videoId.matches('^[A-Za-z0-9_-]{11}$')
+        && d.description is string && d.description.size() <= 300
+        && d.tag is string && d.tag.size() <= 50
+        && (!('videoUrl' in d) || (d.videoUrl is string && d.videoUrl.size() <= 300))
+        && (!('order' in d) || d.order is int);
+    }
+
+    match /artifacts/{appId}/users/{userId}/favorites/{videoId} {
+      allow read, delete: if canUse(userId);
+      allow create, update: if canUse(userId) && validVideo(videoId);
+    }
+  }
+}

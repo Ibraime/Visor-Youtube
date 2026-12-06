@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, deleteDoc, collection, query, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 import Sortable from "https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/modular/sortable.esm.js";
 
@@ -16,7 +16,12 @@ const firebaseConfig = {
 
 let db = null;
 let auth = null;
-let overrideUserId = null; // Variable de desvío para el Modo Administrador
+// Propietario: UID de su cuenta de Google y UID donde ya estaban guardados sus videos.
+// No son secretos: quien protege los datos son las reglas de Firestore (firestore.rules), no este fichero.
+const OWNER_GOOGLE_UID = '';
+const OWNER_DATA_UID = '6JQnlvXyGDcpJvnGg1eo32vpP7w1';
+let dataUserId = null;          // Usuario cuya lista se esta mostrando
+let unsubscribeFavorites = null; // Para dejar de escuchar la lista anterior al cambiar de sesion
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
 // LISTA DE VIDEOS POR DEFECTO ACTUALIZADA
@@ -150,34 +155,23 @@ async function initializeFirebase() {
         db = getFirestore(app);
         auth = getAuth(app);
         
-        // 🔒 MECANISMO DE CONTROL DE USUARIO ADMINISTRADOR
-        const urlParams = new URLSearchParams(window.location.search);
-        const secretKey = urlParams.get('admin');
-        const MI_PALABRA_SECRETA = 'REMOVED'; 
-        
-        if (secretKey === MI_PALABRA_SECRETA) {
-            console.log("¡Modo Administrador detectado!");
-            overrideUserId = "6JQnlvXyGDcpJvnGg1eo32vpP7w1"; 
-        }
-
-        // Siempre iniciamos sesión de forma anónima para que Firebase Auth esté activo
-        await signInAnonymously(auth);
-        
         onAuthStateChanged(auth, (user) => {
-            if (user) {
-                // Si somos admin usa tu UID persistente, si no usa el UID anónimo del visitante
-                const currentUserId = overrideUserId ? overrideUserId : user.uid;
-                if (addVideoBtn) addVideoBtn.disabled = false; 
-                if (addVideoBtnBottom) addVideoBtnBottom.disabled = false;
-                
-                if (overrideUserId) {
-                    showMessage("Sesión maestra restaurada con éxito.");
-                }
-                
-                loadFavorites(currentUserId); 
-            } else {
-                showMessage("Error de autenticación.", true);
+            if (!user) {
+                // Sin sesion: los visitantes usan una cuenta anonima con su propia lista
+                signInAnonymously(auth).catch((e) => showMessage(`Error de autenticacion: ${e.message}`, true));
+                return;
             }
+            const isOwner = !user.isAnonymous && OWNER_GOOGLE_UID && user.uid === OWNER_GOOGLE_UID;
+            dataUserId = isOwner ? OWNER_DATA_UID : user.uid;
+            updateLoginButton(user);
+            if (addVideoBtn) addVideoBtn.disabled = false;
+            if (addVideoBtnBottom) addVideoBtnBottom.disabled = false;
+            if (!user.isAnonymous) {
+                // El UID se muestra para poder configurarlo como propietario en el codigo y en las reglas
+                showMessage(isOwner ? 'Sesion iniciada: tu lista.' : `Sesion iniciada. Tu UID: ${user.uid}`);
+                console.log('UID de Google:', user.uid);
+            }
+            loadFavorites(dataUserId);
         });
     } catch (error) {
         console.error("Error Firebase:", error);
@@ -200,11 +194,33 @@ async function populateDefaultVideos(currentUserId) {
     }
 }
 
+function updateLoginButton(user) {
+    // Cambia el boton entre "Entrar con Google" y "Salir" segun el tipo de sesion. user: usuario de Firebase Auth
+    const btn = document.getElementById('login-btn');
+    if (!btn) return;
+    btn.textContent = user && !user.isAnonymous ? 'Salir' : 'Entrar con Google';
+}
+
+async function toggleLogin() {
+    // Inicia sesion con Google o la cierra (al cerrarla se vuelve a una sesion anonima). Sin parametros.
+    try {
+        if (auth.currentUser && !auth.currentUser.isAnonymous) {
+            await signOut(auth);
+        } else {
+            await signInWithPopup(auth, new GoogleAuthProvider());
+        }
+    } catch (e) {
+        showMessage(`Error al iniciar sesion: ${e.message}`, true);
+    }
+}
+
 function loadFavorites(currentUserId) {
+    // Escucha en tiempo real la lista de favoritos de un usuario. currentUserId: UID cuya lista se muestra
     const favoritesCollectionPath = `artifacts/${appId}/users/${currentUserId}/favorites`;
     const q = query(collection(db, favoritesCollectionPath));
-    
-    onSnapshot(q, (snapshot) => {
+    if (unsubscribeFavorites) unsubscribeFavorites();
+
+    unsubscribeFavorites = onSnapshot(q, (snapshot) => {
         videoList = []; 
         
         if (snapshot.empty) {
@@ -228,6 +244,9 @@ function loadFavorites(currentUserId) {
         updateTagSuggestions(videoList);
         updateTagFilterSelect(videoList);
         renderVideos();
+    }, (e) => {
+        console.error(e);
+        showMessage('No tienes permiso para ver esta lista.', true);
     });
 }
 
@@ -266,39 +285,56 @@ function renderVideos() {
     }
 
     filteredList.forEach((data) => {
-        const thumbnailUrl = getThumbnailUrl(data.videoId);
-        const card = document.createElement('div');
-        
-        card.className = 'relative bg-gray-50 rounded-lg shadow-md overflow-hidden transform transition duration-200 ease-in-out group cursor-grab';
-        card.setAttribute('data-id', data.videoId);
-        card.setAttribute('data-order', data.order !== undefined ? data.order : 999); 
-        
-        card.innerHTML = `
-            <div class="video-container cursor-pointer" onclick="openModal('${data.videoId}')">
-                <img src="${thumbnailUrl}" alt="Miniatura" class="w-full h-full object-cover" onerror="handleImageError(this, '${data.videoId}')">
-            </div>
-            <div class="p-4">
-                <div class="font-bold text-gray-100 line-clamp-2 cursor-pointer" onclick="openModal('${data.videoId}')" title="${data.description}">
-                    ${data.description}
-                </div>
-                <span class="inline-block mt-2 px-2 py-0.5 text-xs font-medium text-purple-800 bg-purple-100 rounded-full">${data.tag}</span>
-            </div>
-            <div class="absolute top-2 right-2 flex gap-1 transition-opacity duration-300 sm:opacity-0 sm:group-hover:opacity-100">
-                <button class="bg-blue-500 text-white p-1 rounded-full w-8 h-8 flex items-center justify-center shadow-lg hover:bg-blue-600 transition"
-                        onclick="event.stopPropagation(); openSaveEditModal(${JSON.stringify(data).replace(/"/g, '&quot;')})"><i class="fas fa-pen"></i></button>
-                <button class="bg-red-600 text-white p-1 rounded-full w-8 h-8 flex items-center justify-center shadow-lg hover:bg-red-700 transition"
-                        onclick="event.stopPropagation(); openDeleteConfirmModal('${data.videoId}', '${data.description.replace(/'/g, "\\'")}')"><i class="fas fa-trash-alt"></i></button>
-            </div>
-        `;
-        favoritesGrid.appendChild(card);
+        favoritesGrid.appendChild(createVideoCard(data));
     });
     
     initializeSortable();
 }
 
+function el(tag, className, text) {
+    // Crea un elemento con clases y texto plano. tag: etiqueta HTML; className: clases; text: texto opcional
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+}
+
+function createVideoCard(data) {
+    // Construye la tarjeta de un video sin innerHTML. data: documento del video (videoId, description, tag, order)
+    const card = el('div', 'relative bg-gray-50 rounded-lg shadow-md overflow-hidden transform transition duration-200 ease-in-out group cursor-grab');
+    card.dataset.id = data.videoId;
+    card.dataset.order = data.order !== undefined ? data.order : 999;
+
+    const thumb = el('div', 'video-container cursor-pointer');
+    const img = el('img', 'w-full h-full object-cover');
+    img.src = getThumbnailUrl(data.videoId);
+    img.alt = 'Miniatura';
+    img.addEventListener('error', () => handleImageError(img, data.videoId));
+    thumb.appendChild(img);
+    thumb.addEventListener('click', () => openModal(data.videoId));
+
+    const body = el('div', 'p-4');
+    const title = el('div', 'font-bold text-gray-100 line-clamp-2 cursor-pointer', data.description);
+    title.title = data.description;
+    title.addEventListener('click', () => openModal(data.videoId));
+    body.append(title, el('span', 'inline-block mt-2 px-2 py-0.5 text-xs font-medium text-purple-800 bg-purple-100 rounded-full', data.tag));
+
+    const actions = el('div', 'absolute top-2 right-2 flex gap-1 transition-opacity duration-300 sm:opacity-0 sm:group-hover:opacity-100');
+    const editBtn = el('button', 'bg-blue-500 text-white p-1 rounded-full w-8 h-8 flex items-center justify-center shadow-lg hover:bg-blue-600 transition');
+    editBtn.appendChild(el('i', 'fas fa-pen'));
+    editBtn.addEventListener('click', (e) => { e.stopPropagation(); openSaveEditModal(data); });
+    const delBtn = el('button', 'bg-red-600 text-white p-1 rounded-full w-8 h-8 flex items-center justify-center shadow-lg hover:bg-red-700 transition');
+    delBtn.appendChild(el('i', 'fas fa-trash-alt'));
+    delBtn.addEventListener('click', (e) => { e.stopPropagation(); openDeleteConfirmModal(data.videoId, data.description); });
+    actions.append(editBtn, delBtn);
+
+    card.append(thumb, body, actions);
+    return card;
+}
+
 // Lógica de Guardado de Orden en Firebase
 async function updateOrderInFirebase() {
-    const currentUserId = overrideUserId ? overrideUserId : auth.currentUser?.uid;
+    const currentUserId = dataUserId;
     if (!currentUserId) return;
     
     const cards = Array.from(favoritesGrid.children).filter(el => el.getAttribute('data-id'));
@@ -577,7 +613,7 @@ window.openDeleteConfirmModal = (id, desc) => {
 window.closeDeleteConfirmModal = () => deleteConfirmModal.style.display = 'none';
 
 async function saveFavoriteVideo(videoId, videoUrl, videoTag, videoName) {
-    const currentUserId = overrideUserId ? overrideUserId : auth.currentUser?.uid;
+    const currentUserId = dataUserId;
     if(!currentUserId) return showMessage("Error: Sin usuario activo", true);
     
     const newOrder = videoList.length > 0 ? (videoList.reduce((max, v) => v.order > max ? v.order : max, 0) || 0) + 1 : 0;
@@ -612,7 +648,7 @@ function handleSaveUpdate(isUpdate) {
 
 async function deleteVideo() {
     const vidId = document.getElementById('deleting-video-id').value;
-    const currentUserId = overrideUserId ? overrideUserId : auth.currentUser?.uid;
+    const currentUserId = dataUserId;
     if(!vidId || !currentUserId) return;
     try {
         await deleteDoc(doc(db, `artifacts/${appId}/users/${currentUserId}/favorites/${vidId}`));
@@ -637,6 +673,8 @@ document.addEventListener('DOMContentLoaded', () => {
     tagFilterSelect = document.getElementById('tag-filter-select');
     
     document.getElementById('confirm-delete-btn').addEventListener('click', deleteVideo);
+    const loginBtn = document.getElementById('login-btn');
+    if (loginBtn) loginBtn.addEventListener('click', toggleLogin);
     
     if(searchInput) {
         searchInput.addEventListener('keyup', renderVideos);
