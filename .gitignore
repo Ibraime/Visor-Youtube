@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# Not part of the viewer (local scripts)
+youtube_recent.py
+videos.html
