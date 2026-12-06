@@ -300,6 +300,3 @@ input[type="text"]:focus {
 .gsi-btn--out .gsi-logo {
     display: none;
 }
-
-/* El atributo hidden debe ganar a la clase flex de Tailwind (boton Importar solo con sesion) */
-#import-btn[hidden] { display: none !important; }

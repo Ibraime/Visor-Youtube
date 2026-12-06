@@ -30,11 +30,20 @@ let isOwnerSession = false;     // true solo con la cuenta de Google del propiet
 let unsubscribeFavorites = null; // Para dejar de escuchar la lista anterior al cambiar de sesion
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
-// LISTA DE VIDEOS POR DEFECTO ACTUALIZADA
+// Lista de ejemplo del modo demostracion (visitantes); no se guarda en Firestore
 const DEFAULT_VIDEOS = [
     { videoId: 'rOQTEQkM96A', videoUrl: 'https://www.youtube.com/watch?v=rOQTEQkM96A', description: 'Tutorial: CSS Flexbox en 10 minutos', tag: 'Frontend', order: 0 },
     { videoId: 'Kp4Mvapo5kc', videoUrl: 'https://www.youtube.com/watch?v=Kp4Mvapo5kc', description: 'Curso COMPLETO de PYTHON desde CERO', tag: 'Backend', order: 1 },
-    { videoId: 'sGfxAL-tWfE', videoUrl: 'https://www.youtube.com/watch?v=sGfxAL-tWfE', description: 'Conferencia: ¿Qué es la Inteligencia Artificial?', tag: 'Conferencia', order: 2 }
+    { videoId: 'sGfxAL-tWfE', videoUrl: 'https://www.youtube.com/watch?v=sGfxAL-tWfE', description: 'Conferencia: ¿Qué es la Inteligencia Artificial?', tag: 'Conferencia', order: 2 },
+    { videoId: 'MLEfglaTmd0', videoUrl: 'https://www.youtube.com/watch?v=MLEfglaTmd0', description: 'Avril Lavigne - Girlfriend', tag: 'Música', order: 3 },
+    { videoId: 'IdytCyWLKfM', videoUrl: 'https://www.youtube.com/watch?v=IdytCyWLKfM', description: 'Shape Of You (versión en español) - Kevin & Karla', tag: 'Covers', order: 4 },
+    { videoId: 'sTLi-JXBfjA', videoUrl: 'https://www.youtube.com/watch?v=sTLi-JXBfjA', description: 'Dusk Till Dawn (versión en español) - Kevin & Karla', tag: 'Covers', order: 5 },
+    { videoId: '8KC0jA8wtmo', videoUrl: 'https://www.youtube.com/watch?v=8KC0jA8wtmo', description: 'Chandelier (versión en español, acústica) - Kevin Vásquez', tag: 'Covers', order: 6 },
+    { videoId: 'uWPbjtsQjGc', videoUrl: 'https://www.youtube.com/watch?v=uWPbjtsQjGc', description: 'Black Clover - Opening 1: Haruka Mirai', tag: 'Anime', order: 7 },
+    { videoId: 'gLLWN_tMjeM', videoUrl: 'https://www.youtube.com/watch?v=gLLWN_tMjeM', description: 'Black Clover - Opening 12: Everlasting Shine', tag: 'Anime', order: 8 },
+    { videoId: '3SDBTVcBUVs', videoUrl: 'https://www.youtube.com/watch?v=3SDBTVcBUVs', description: 'My Hero Academia OST - You Say Run', tag: 'Anime', order: 9 },
+    { videoId: '0m9QUoW5KnY', videoUrl: 'https://www.youtube.com/watch?v=0m9QUoW5KnY', description: 'Best Zelda Rap Ever - Starbomb', tag: 'Videojuegos', order: 10 },
+    { videoId: 'yAioZzuhOQg', videoUrl: 'https://www.youtube.com/watch?v=yAioZzuhOQg', description: 'The Simple Plot Of Metal Gear Solid - Starbomb', tag: 'Videojuegos', order: 11 }
 ];
 
 // Variables DOM
