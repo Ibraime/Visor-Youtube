@@ -6,10 +6,15 @@ A personal YouTube playlist manager: save videos, tag them, search and filter th
 
 The public page is a read-only demo with sample videos; only the owner's Google account can edit the real list.
 
+![Video list](docs/screenshots/list.jpg)
+
 ## Features
 
 - **Video list** with thumbnails, tags and drag-and-drop ordering (SortableJS); the order is saved in Firestore.
 - **Search and tag filter** over the whole list.
+
+  ![Filtering by tag](docs/screenshots/filter.jpg)
+
 - **Built-in player** (YouTube IFrame API) with keyboard shortcuts:
 
   | Key | Action |
@@ -22,8 +27,13 @@ The public page is a read-only demo with sample videos; only the owner's Google 
   | `X` | Shuffle |
   | `Esc` | Close the player |
 
+  ![Player with the shortcut bar](docs/screenshots/player.jpg)
+
 - **Add, edit and delete** videos from a YouTube link.
 - **Import** a list of videos from a JSON file (`[{ "videoId", "title" }]`) or any text with YouTube links; videos already in the list are skipped and everything is written in a single batch.
+- **Responsive:** the header and the grid adapt to phones.
+
+  <img src="docs/screenshots/mobile.jpg" alt="Phone view" width="260">
 
 ## Security
 
