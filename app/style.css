@@ -1,0 +1,261 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+
+/* ================================================= */
+/* BASE Y PÁGINA (NIVEL 0)               */
+/* ================================================= */
+body {
+    font-family: 'Inter', sans-serif;
+    /* ✅ Fondo principal: Gris muy oscuro */
+    background-color: #121212 !important; 
+    color: #e4e4e7 !important; /* Texto principal claro */
+}
+
+/* ================================================= */
+/* SECCIONES Y CONTENEDORES (NIVEL 1)    */
+/* ================================================= */
+/* ✅ ANULACIÓN FORZADA de bg-white (Galería, Modales) */
+.bg-white {
+    background-color: #1e1e1e !important; /* Tono intermedio oscuro para las secciones */
+    color: #e4e4e7 !important;
+}
+
+/* Anulación de colores de texto generales */
+.text-gray-900, .text-gray-800 {
+    color: #f0f0f0 !important; 
+}
+.text-gray-500, .text-gray-400 {
+    color: #aaaaaa !important; /* Texto de ayuda y placeholders */
+}
+.border-gray-100 {
+    border-color: #333333 !important;
+}
+
+/* ================================================= */
+/* TARJETA DE VIDEO (NIVEL 2)            */
+/* ================================================= */
+/* ✅ Anulación de bg-gray-50 (Tarjetas individuales) */
+.bg-gray-50 {
+    background-color: #2c2c2c !important; /* Tono más claro para la tarjeta */
+}
+
+/* ================================================= */
+/* INPUTS Y FORMULARIO               */
+/* ================================================= */
+input[type="text"] {
+    background-color: #121212 !important; /* Fondo de input muy oscuro */
+    border-color: #444444 !important;
+    color: #e4e4e7 !important;
+}
+input[type="text"]:focus {
+    border-color: #00bcd4 !important; /* Azul cyan en focus */
+    box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.5); /* Sombra suave cyan */
+}
+.border-gray-300 {
+    border-color: #444444 !important;
+}
+/* Botón Cancelar */
+.bg-gray-500 {
+    background-color: #555555 !important;
+}
+.hover\:bg-gray-600:hover {
+    background-color: #666666 !important;
+}
+
+/* ================================================= */
+/* BOTONES Y TAGS (AZUL CYAN)             */
+/* ================================================= */
+/* Botón principal (Añadir) y botones de acción (Guardar/Editar) */
+.bg-blue-600, .hover\:bg-blue-700, .bg-blue-500, .hover\:bg-blue-600 {
+    background-color: #00bcd4 !important; /* Azul Cyan Oscuro */
+}
+.hover\:bg-blue-700:hover, .hover\:bg-blue-600:hover {
+    background-color: #0097a7 !important; /* Tono más oscuro de Cyan para hover */
+}
+/* Botones de Eliminar (rojo) */
+.bg-red-600 {
+    background-color: #d32f2f !important;
+}
+.hover\:bg-red-700:hover {
+    background-color: #b71c1c !important;
+}
+
+/* Tags de Categoría */
+.text-purple-800 {
+    color: #80cbc4 !important; 
+}
+.bg-purple-100 {
+    background-color: #4db6ac33 !important; /* Fondo de tag (Cyan semi-transparente) */
+}
+
+/* ================================================= */
+/* MODAL Y CIERRE                       */
+/* ================================================= */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.85) !important;
+    display: none; 
+    z-index: 50;
+}
+
+.modal-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 95%; 
+    max-width: 1200px; 
+}
+
+/* Botón de cierre 'X' */
+.modal-close-btn {
+    position: absolute;
+    top: 0px; 
+    right: 6px; 
+    padding: 8px;
+    color: #e4e4e7;
+    font-size: 32px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: color 0.2s;
+    z-index: 60; 
+}
+.modal-close-btn:hover {
+    color: #00bcd4; /* Azul cyan en hover */
+}
+
+/* ================================================= */
+/* REPRODUCTOR DE VIDEO (AÑADIDOS)       */
+/* ================================================= */
+
+/* Contenedor del video y flechas */
+.video-player-wrapper {
+    position: relative;
+}
+
+/* ✅ Flechas de Navegación */
+.nav-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 5rem; /* Flecha grande */
+    color: rgba(170, 170, 170, 0.6); /* Gris clarito y semitransparente */
+    cursor: pointer;
+    transition: color 0.2s, opacity 0.2s;
+    user-select: none;
+    z-index: 40; /* Debe estar sobre el iframe, pero bajo el modal-close-btn */
+}
+
+.nav-arrow:hover {
+    color: rgba(255, 255, 255, 0.9); /* Blanco brillante al pasar el ratón */
+}
+
+#prev-video-btn {
+    left: 20px;
+}
+
+#next-video-btn {
+    right: 20px;
+}
+
+/* ✅ Guía de Controles A/D */
+#controls-guide {
+    position: absolute;
+    bottom: -40px; /* Debajo del contenedor del video */
+    right: 0;
+    background-color: #333333; /* Fondo oscuro para que sea legible */
+    color: #aaaaaa; /* Texto gris claro */
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    display: none; /* Por defecto estará oculto */
+    z-index: 50;
+}
+
+
+/* ================================================= */
+/* CONTENEDOR DE VIDEO                  */
+/* ================================================= */
+.video-container {
+    position: relative;
+    width: 100%;
+    padding-bottom: 56.25%; 
+    height: 0;
+    overflow: hidden;
+}
+
+.video-container iframe, 
+.video-container img { 
+    position: absolute; 
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* ================================================= */
+/* MENSAJES DE ESTADO                   */
+/* ================================================= */
+.bg-red-100 { background-color: #420000 !important; border: 1px solid #ff8a80; }
+.text-red-800 { color: #ff8a80 !important; }
+.bg-green-100 { background-color: #0a3d0a !important; border: 1px solid #81c784; }
+.text-green-800 { color: #81c784 !important; }
+.bg-yellow-100 { background-color: #3d3400 !important; border: 1px solid #ffeb3b; }
+.text-yellow-800 { color: #ffeb3b !important; }
+
+/* ================================================= */
+/* BARRA DE CONTROLES BAJO EL VIDEO (NUEVO) */
+/* ================================================= */
+.modal-controls-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 15px;
+    color: #71717a; /* Gris suave (no distrae) */
+    user-select: none;
+}
+
+/* Flechas de navegación */
+.nav-arrow {
+    cursor: pointer;
+    font-size: 1.5rem;
+    padding: 5px 15px;
+    transition: color 0.3s ease, transform 0.2s;
+}
+
+.nav-arrow:hover {
+    color: #00bcd4; /* Se ilumina en Cyan al pasar el mouse */
+    transform: scale(1.1);
+}
+
+/* Texto de la guía */
+.guide-text {
+    font-size: 0.85rem;
+    opacity: 0.7;
+}
+
+/* Estilo visual de "Teclas" */
+.key-badge {
+    display: inline-block;
+    background-color: #333;
+    color: #e4e4e7;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.8rem;
+    border: 1px solid #444;
+    margin: 0 2px;
+}
+
+/* Estado ACTIVO para las teclas de la guía */
+.key-badge.active {
+    background-color: #00bcd4; /* Fondo Cyan */
+    color: #ffffff;            /* Texto Blanco */
+    border-color: #00bcd4;     /* Borde Cyan */
+    box-shadow: 0 0 8px rgba(0, 188, 212, 0.6); /* Resplandor suave */
+    font-weight: bold;
+    transition: all 0.2s ease;
+}
